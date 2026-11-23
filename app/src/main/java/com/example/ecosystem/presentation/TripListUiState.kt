@@ -18,7 +18,7 @@ data class TripListUiState(
     val favoriteTripIds: Set<Int> = emptySet(),
     val joinedTripIds: Set<Int> = emptySet(),
     val weatherText: String? = null,
-    val weatherLoading: Boolean = true,
+    val weatherLoading: Boolean = false,
     val weatherError: String? = null
 ) {
     val isLoading: Boolean

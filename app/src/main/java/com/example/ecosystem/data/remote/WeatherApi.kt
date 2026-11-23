@@ -17,10 +17,10 @@ data class CurrentWeather(
 interface WeatherApi {
     @GET("v1/forecast")
     suspend fun getCurrentWeather(
-        @Query("latitude") latitude: Double = 43.2383,
-        @Query("longitude") longitude: Double = 76.9453,
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
         @Query("current") current: String = "temperature_2m,weather_code",
-        @Query("timezone") timezone: String = "Asia/Almaty"
+        @Query("timezone") timezone: String = "auto"
     ): WeatherResponse
 }
 

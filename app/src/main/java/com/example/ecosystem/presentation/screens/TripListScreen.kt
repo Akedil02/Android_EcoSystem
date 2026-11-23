@@ -1,5 +1,11 @@
 package com.example.ecosystem.presentation.screens
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
 import com.example.ecosystem.presentation.TripListUiState
 import com.example.ecosystem.presentation.UiState
 
@@ -36,6 +42,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +73,26 @@ fun TripListRoute(
     onProfileClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            loadWeatherForCurrentLocation(context, viewModel)
+        } else {
+            viewModel.onWeatherLocationUnavailable("Location permission is needed to show weather near you.")
+        }
+    }
+    val onWeatherRetry = remember(context, viewModel, locationPermissionLauncher) {
+        {
+            viewModel.onWeatherLoading()
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                loadWeatherForCurrentLocation(context, viewModel)
+            } else {
+                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+        }
+    }
     TripListScreen(
         uiState = uiState,
         onSearchChange = viewModel::onSearchChange,
@@ -69,8 +100,53 @@ fun TripListRoute(
         onTripClick = onTripClick,
         onProfileClick = onProfileClick,
         onRetry = viewModel::onRetry,
-        onWeatherRetry = viewModel::onWeatherRetry
+        onWeatherRetry = onWeatherRetry
     )
+}
+
+private fun loadWeatherForCurrentLocation(context: Context, viewModel: TripListViewModel) {
+    try {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        fun loadWeather(location: Location?) {
+            if (location != null) {
+                viewModel.refreshWeather(location.latitude, location.longitude)
+                return
+            }
+
+            val lastKnownLocation = locationManager.getProviders(false)
+                .mapNotNull { provider -> runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull() }
+                .maxByOrNull(Location::getTime)
+
+            if (lastKnownLocation != null) {
+                viewModel.refreshWeather(lastKnownLocation.latitude, lastKnownLocation.longitude)
+            } else {
+                viewModel.onWeatherLocationUnavailable(
+                    "Couldn't get your location. Turn on Location, then set a location in the emulator's Extended Controls and retry."
+                )
+            }
+        }
+
+        val provider = locationManager.getProviders(true)
+            .firstOrNull { it == LocationManager.NETWORK_PROVIDER }
+            ?: locationManager.getProviders(true).firstOrNull()
+
+        if (provider == null) {
+            loadWeather(null)
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            locationManager.getCurrentLocation(provider, null, context.mainExecutor, ::loadWeather)
+        } else {
+            loadWeather(null)
+        }
+    } catch (exception: SecurityException) {
+        viewModel.onWeatherLocationUnavailable("Location permission is needed to show weather near you.")
+    } catch (exception: Exception) {
+        viewModel.onWeatherLocationUnavailable(
+            "Couldn't get your location. Turn on Location, then set a location in the emulator's Extended Controls and retry."
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,14 +216,17 @@ fun TripListScreen(
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                         horizontalAlignment = Alignment.Start
                     ) {
-                        Text("Almaty current weather", style = MaterialTheme.typography.titleMedium)
+                        Text("Weather near you", style = MaterialTheme.typography.titleMedium)
                         when {
                             uiState.weatherLoading -> Text("Loading live weather…")
                             uiState.weatherError != null -> {
                                 Text(uiState.weatherError, color = MaterialTheme.colorScheme.error)
-                                Button(onClick = onWeatherRetry) { Text("Retry weather") }
+                                Button(onClick = onWeatherRetry) { Text("Use my location / retry") }
                             }
-                            else -> Text(uiState.weatherText ?: "Weather unavailable")
+                            else -> {
+                                Text(uiState.weatherText ?: "Allow location to see local weather")
+                                Button(onClick = onWeatherRetry) { Text("Use my location") }
+                            }
                         }
                     }
                 }

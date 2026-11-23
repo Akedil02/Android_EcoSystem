@@ -7,5 +7,6 @@ import com.example.ecosystem.data.remote.WeatherApiClient
 class WeatherRepository(
     private val api: WeatherApi = WeatherApiClient.service
 ) {
-    suspend fun getAlmatyWeather(): CurrentWeather = api.getCurrentWeather().current
+    suspend fun getWeather(latitude: Double, longitude: Double): CurrentWeather =
+        api.getCurrentWeather(latitude = latitude, longitude = longitude).current
 }

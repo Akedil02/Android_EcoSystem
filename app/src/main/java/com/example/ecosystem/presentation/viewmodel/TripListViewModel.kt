@@ -29,7 +29,6 @@ class TripListViewModel(
     init {
         Log.d(TAG, "init")
         refreshTrips()
-        refreshWeather()
     }
 
     fun onSearchChange(query: String) {
@@ -70,7 +69,37 @@ class TripListViewModel(
 
     fun onRetry() = refreshTrips()
 
-    fun onWeatherRetry() = refreshWeather()
+    fun onWeatherLoading() {
+        _uiState.update { it.copy(weatherLoading = true, weatherError = null) }
+    }
+
+    fun onWeatherLocationUnavailable(message: String) {
+        _uiState.update { it.copy(weatherLoading = false, weatherError = message) }
+    }
+
+    fun refreshWeather(latitude: Double, longitude: Double) {
+        _uiState.update { it.copy(weatherLoading = true, weatherError = null) }
+        viewModelScope.launch {
+            try {
+                val weather = weatherRepository.getWeather(latitude, longitude)
+                _uiState.update {
+                    it.copy(
+                        weatherText = "${weather.temperature_2m} °C · ${weatherDescription(weather.weather_code)}",
+                        weatherLoading = false,
+                        weatherError = null
+                    )
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: IOException) {
+                onWeatherLocationUnavailable("No internet connection. Check your connection and retry.")
+            } catch (exception: HttpException) {
+                onWeatherLocationUnavailable("Weather server error (${exception.code()}). Please retry.")
+            } catch (exception: Exception) {
+                onWeatherLocationUnavailable("Unable to load weather. Please retry.")
+            }
+        }
+    }
 
     fun tripById(tripId: Int): Trip? = repository.findTripById(tripId)
 
@@ -102,36 +131,6 @@ class TripListViewModel(
         }
     }
 
-    private fun refreshWeather() {
-        _uiState.update { it.copy(weatherLoading = true, weatherError = null) }
-        viewModelScope.launch {
-            try {
-                val weather = weatherRepository.getAlmatyWeather()
-                _uiState.update {
-                    it.copy(
-                        weatherText = "${weather.temperature_2m} °C · ${weatherDescription(weather.weather_code)}",
-                        weatherLoading = false,
-                        weatherError = null
-                    )
-                }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: IOException) {
-                _uiState.update {
-                    it.copy(weatherLoading = false, weatherError = "No internet connection. Check your connection and retry.")
-                }
-            } catch (exception: HttpException) {
-                _uiState.update {
-                    it.copy(weatherLoading = false, weatherError = "Weather server error (${exception.code()}). Please retry.")
-                }
-            } catch (exception: Exception) {
-                _uiState.update {
-                    it.copy(weatherLoading = false, weatherError = "Unable to load weather. Please retry.")
-                }
-            }
-        }
-    }
-
     private fun weatherDescription(code: Int): String = when (code) {
         0 -> "Clear"
         1, 2, 3 -> "Partly cloudy"
@@ -140,7 +139,7 @@ class TripListViewModel(
         in 71..77 -> "Snow"
         in 80..82 -> "Showers"
         in 95..99 -> "Thunderstorm"
-        else -> "Current weather in Almaty"
+        else -> "Current local weather"
     }
 
     private fun filterTrips(query: String, category: String): List<Trip> {
