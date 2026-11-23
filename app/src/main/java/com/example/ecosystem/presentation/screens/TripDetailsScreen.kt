@@ -29,8 +29,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -56,9 +59,10 @@ data class TripDetailsUiState(
 @Composable
 fun TripDetailsRoute(
     tripId: Int,
-    viewModel: TripListViewModel,
     onBackClick: () -> Unit
 ) {
+    val activity = LocalContext.current as ComponentActivity
+    val viewModel: TripListViewModel = koinViewModel(viewModelStoreOwner = activity)
     val listState by viewModel.uiState.collectAsStateWithLifecycle()
     val uiState = TripDetailsUiState(
         trip = viewModel.tripById(tripId),

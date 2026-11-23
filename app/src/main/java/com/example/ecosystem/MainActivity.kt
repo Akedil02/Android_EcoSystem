@@ -5,22 +5,17 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.ViewModelProvider
 import com.example.ecosystem.presentation.navigation.AppNavigation
 import com.example.ecosystem.presentation.theme.EcoSystemTheme
-import com.example.ecosystem.presentation.viewmodel.TripListViewModel
 
 class MainActivity : ComponentActivity() {
-    private lateinit var tripListViewModel: TripListViewModel
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d(TAG, "onCreate")
-        tripListViewModel = ViewModelProvider(this)[TripListViewModel::class.java]
         enableEdgeToEdge()
         setContent {
             EcoSystemTheme {
-                AppNavigation(viewModel = tripListViewModel)
+                AppNavigation()
             }
         }
     }

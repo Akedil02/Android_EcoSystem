@@ -1,6 +1,7 @@
 package com.example.ecosystem.presentation.screens
 
 import android.Manifest
+import androidx.activity.ComponentActivity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -48,6 +49,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -68,10 +70,11 @@ private val tripCategories = listOf("All", "University", "City", "Morning", "Eve
 
 @Composable
 fun TripListRoute(
-    viewModel: TripListViewModel,
     onTripClick: (Int) -> Unit,
     onProfileClick: () -> Unit
 ) {
+    val activity = LocalContext.current as ComponentActivity
+    val viewModel: TripListViewModel = koinViewModel(viewModelStoreOwner = activity)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locationPermissionLauncher = rememberLauncherForActivityResult(

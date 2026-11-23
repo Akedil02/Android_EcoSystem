@@ -11,7 +11,6 @@ import androidx.navigation.navArgument
 import com.example.ecosystem.presentation.screens.ProfileRoute
 import com.example.ecosystem.presentation.screens.TripDetailsRoute
 import com.example.ecosystem.presentation.screens.TripListRoute
-import com.example.ecosystem.presentation.viewmodel.TripListViewModel
 
 private object Destinations {
     const val Trips = "trips"
@@ -23,7 +22,6 @@ private object Destinations {
 
 @Composable
 fun AppNavigation(
-    viewModel: TripListViewModel,
     navController: NavHostController = rememberNavController(),
     modifier: Modifier = Modifier
 ) {
@@ -34,7 +32,6 @@ fun AppNavigation(
     ) {
         composable(Destinations.Trips) {
             TripListRoute(
-                viewModel = viewModel,
                 onTripClick = { tripId ->
                     navController.navigate(Destinations.tripDetails(tripId))
                 },
@@ -52,7 +49,6 @@ fun AppNavigation(
             val tripId = backStackEntry.arguments?.getInt("tripId") ?: -1
             TripDetailsRoute(
                 tripId = tripId,
-                viewModel = viewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

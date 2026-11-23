@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ecosystem.domain.repository.TripRepository
-import com.example.ecosystem.data.repository.TripRepositoryImpl
 import com.example.ecosystem.domain.model.Trip
 import com.example.ecosystem.data.repository.WeatherRepository
 import com.example.ecosystem.presentation.TripListUiState
@@ -19,8 +18,8 @@ import java.io.IOException
 import retrofit2.HttpException
 
 class TripListViewModel(
-    private val repository: TripRepository = TripRepositoryImpl(),
-    private val weatherRepository: WeatherRepository = WeatherRepository()
+    private val repository: TripRepository,
+    private val weatherRepository: WeatherRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TripListUiState())
     val uiState: StateFlow<TripListUiState> = _uiState.asStateFlow()
