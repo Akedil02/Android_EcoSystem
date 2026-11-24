@@ -1,7 +1,7 @@
 package com.example.ecosystem.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.ecosystem.data.repository.FirebaseAccountRepository
+import com.example.ecosystem.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +14,7 @@ sealed interface AccountCreationUiState {
 }
 
 class AccountCreationViewModel(
-    private val accountRepository: FirebaseAccountRepository
+    private val accountRepository: AuthRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<AccountCreationUiState>(AccountCreationUiState.Idle)
     val uiState: StateFlow<AccountCreationUiState> = _uiState.asStateFlow()
