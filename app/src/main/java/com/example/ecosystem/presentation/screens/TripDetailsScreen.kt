@@ -1,6 +1,7 @@
 package com.example.ecosystem.presentation.screens
 
 import android.content.res.Configuration
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
@@ -61,7 +61,8 @@ fun TripDetailsRoute(
     tripId: Int,
     onBackClick: () -> Unit
 ) {
-    val activity = LocalContext.current as ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity
+        ?: error("Trip details require a ComponentActivity")
     val viewModel: TripListViewModel = koinViewModel(viewModelStoreOwner = activity)
     val listState by viewModel.uiState.collectAsStateWithLifecycle()
     val uiState = TripDetailsUiState(

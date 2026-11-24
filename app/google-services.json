@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "602014152873",
+    "project_id": "ecosystem-75e16",
+    "storage_bucket": "ecosystem-75e16.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:602014152873:android:698f776571f9c894c1d1b8",
+        "android_client_info": {
+          "package_name": "com.example.ecosystem"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAic8ideI4twzQk_6NgPhBo6CXMTVyHfkg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

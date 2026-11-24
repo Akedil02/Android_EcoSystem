@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,7 +74,8 @@ fun TripListRoute(
     onTripClick: (Int) -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val activity = LocalContext.current as ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity
+        ?: error("Trip list requires a ComponentActivity")
     val viewModel: TripListViewModel = koinViewModel(viewModelStoreOwner = activity)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
