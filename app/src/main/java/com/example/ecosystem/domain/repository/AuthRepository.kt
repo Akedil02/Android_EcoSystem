@@ -2,10 +2,11 @@ package com.example.ecosystem.domain.repository
 
 /** Authentication operations exposed to the presentation layer. */
 interface AuthRepository {
-    fun createAccount(
-        email: String,
-        password: String,
-        onSuccess: (String) -> Unit,
-        onError: (String) -> Unit
-    )
+    val currentUserId: String?
+
+    suspend fun signIn(email: String, password: String)
+
+    suspend fun signUp(email: String, password: String)
+
+    fun signOut()
 }

@@ -1,8 +1,6 @@
 package com.example.ecosystem.presentation.screens
 
 import android.content.res.Configuration
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -32,25 +29,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.androidx.compose.koinViewModel
 import com.example.ecosystem.presentation.components.AppIcon
 import com.example.ecosystem.presentation.components.Icon as EcoIconSpec
 import com.example.ecosystem.presentation.components.SectionHeader
 import com.example.ecosystem.presentation.theme.EcoSystemTheme
 import com.example.ecosystem.presentation.theme.Spacing
-import com.example.ecosystem.presentation.viewmodel.AccountCreationUiState
-import com.example.ecosystem.presentation.viewmodel.AccountCreationViewModel
 
 data class ProfileActivityUiState(
     val title: String,
@@ -69,12 +57,9 @@ data class ProfileUiState(
 @Composable
 fun ProfileRoute(
     onBackClick: () -> Unit,
-    onTripsClick: () -> Unit
+    onTripsClick: () -> Unit,
+    onSignOutClick: () -> Unit
 ) {
-    val activity = LocalActivity.current as? ComponentActivity
-        ?: error("Profile requires a ComponentActivity")
-    val accountViewModel: AccountCreationViewModel = koinViewModel(viewModelStoreOwner = activity)
-    val accountState by accountViewModel.uiState.collectAsStateWithLifecycle()
     ProfileScreen(
         uiState = ProfileUiState(
             displayName = "Akedil",
@@ -88,8 +73,7 @@ fun ProfileRoute(
         ),
         onBackClick = onBackClick,
         onTripsClick = onTripsClick,
-        accountCreationState = accountState,
-        onCreateAccount = accountViewModel::createAccount
+        onSignOutClick = onSignOutClick
     )
 }
 
@@ -99,12 +83,9 @@ fun ProfileScreen(
     uiState: ProfileUiState,
     onBackClick: () -> Unit,
     onTripsClick: () -> Unit,
-    accountCreationState: AccountCreationUiState = AccountCreationUiState.Idle,
-    onCreateAccount: (String, String) -> Unit = { _, _ -> },
+    onSignOutClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var universityEmail by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -174,16 +155,6 @@ fun ProfileScreen(
                 }
             }
             item {
-                AccountCreationCard(
-                    email = universityEmail,
-                    onEmailChange = { universityEmail = it },
-                    password = password,
-                    onPasswordChange = { password = it },
-                    state = accountCreationState,
-                    onCreateAccount = { onCreateAccount(universityEmail, password) }
-                )
-            }
-            item {
                 SectionHeader(
                     title = "Your Green Impact",
                     subtitle = "A snapshot of your contribution"
@@ -227,60 +198,13 @@ fun ProfileScreen(
                     supportingContent = { Text(activity.detail) }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun AccountCreationCard(
-    email: String,
-    onEmailChange: (String) -> Unit,
-    password: String,
-    onPasswordChange: (String) -> Unit,
-    state: AccountCreationUiState,
-    onCreateAccount: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            Text("Create your KBTU account", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = email,
-                onValueChange = onEmailChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("University email") }
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = onPasswordChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Password (at least 6 characters)") },
-                visualTransformation = PasswordVisualTransformation()
-            )
-            Button(
-                onClick = onCreateAccount,
-                enabled = state !is AccountCreationUiState.Loading
-            ) {
-                Text(if (state is AccountCreationUiState.Loading) "Creating account…" else "Sign up")
-            }
-            when (state) {
-                AccountCreationUiState.Idle,
-                AccountCreationUiState.Loading -> Unit
-                is AccountCreationUiState.Success -> Text(
-                    "Account created: ${state.email}",
-                    color = MaterialTheme.colorScheme.primary
-                )
-                is AccountCreationUiState.Error -> Text(
-                    state.message,
-                    color = MaterialTheme.colorScheme.error
-                )
+            item {
+                Button(
+                    onClick = onSignOutClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Sign out")
+                }
             }
         }
     }
