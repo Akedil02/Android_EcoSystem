@@ -1,53 +1,36 @@
 package com.example.ecosystem.presentation.screens
 
-import android.content.res.Configuration
-import androidx.activity.ComponentActivity
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Park
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.activity.compose.LocalActivity
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.androidx.compose.koinViewModel
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.ecosystem.presentation.components.ConfirmAction
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ecosystem.presentation.analytics.logScreenView
+import com.example.ecosystem.presentation.theme.EcoSystemTheme
+import com.google.firebase.analytics.FirebaseAnalytics
+import org.koin.compose.koinInject
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import com.example.ecosystem.R
 import com.example.ecosystem.domain.model.Trip
-import com.example.ecosystem.presentation.components.AppIcon
-import com.example.ecosystem.presentation.components.Icon as EcoIconSpec
+import com.example.ecosystem.presentation.components.FavoriteButton
+import com.example.ecosystem.presentation.components.InitialAvatar
+import com.example.ecosystem.presentation.components.RideStops
 import com.example.ecosystem.presentation.components.SectionHeader
-import com.example.ecosystem.presentation.theme.EcoSystemTheme
-import com.example.ecosystem.presentation.theme.Spacing
 import com.example.ecosystem.presentation.viewmodel.TripListViewModel
 
 data class TripDetailsUiState(
@@ -58,12 +41,12 @@ data class TripDetailsUiState(
 
 @Composable
 fun TripDetailsRoute(
+    viewModel: TripListViewModel,
     tripId: Int,
     onBackClick: () -> Unit
 ) {
-    val activity = LocalActivity.current as? ComponentActivity
-        ?: error("Trip details require a ComponentActivity")
-    val viewModel: TripListViewModel = koinViewModel(viewModelStoreOwner = activity)
+    val analytics: FirebaseAnalytics = koinInject()
+    LaunchedEffect(Unit) { analytics.logScreenView("trip_details") }
     val listState by viewModel.uiState.collectAsStateWithLifecycle()
     val uiState = TripDetailsUiState(
         trip = viewModel.tripById(tripId),
@@ -74,7 +57,7 @@ fun TripDetailsRoute(
         uiState = uiState,
         onBackClick = onBackClick,
         onFavoriteClick = { viewModel.onFavouriteClick(tripId) },
-        onJoinClick = { viewModel.onJoinClick(tripId) }
+        onJoinClick = { viewModel.setJoined(tripId, !uiState.isJoined) }
     )
 }
 
@@ -88,125 +71,110 @@ fun TripDetailsScreen(
     modifier: Modifier = Modifier
 ) {
     val trip = uiState.trip
+    val colors = MaterialTheme.colorScheme
+    var confirmLeave by rememberSaveable(trip?.id) { mutableStateOf(false) }
+    if (confirmLeave && uiState.isJoined && trip != null) {
+        ConfirmAction(
+            title = "Leave this trip?",
+            message = "You'll give up your seat on the ${trip.time} ride and lose 30 EcoCoins.",
+            action = "Leave trip",
+            onCancel = { confirmLeave = false },
+            onConfirm = {
+                confirmLeave = false
+                onJoinClick()
+            }
+        )
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
                 navigationIcon = {
-                    IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
-                        AppIcon(EcoIconSpec(Icons.AutoMirrored.Filled.ArrowBack, "Back to trips"))
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
                     }
                 },
-                title = { Text("Trip Details", style = MaterialTheme.typography.titleLarge) },
-                actions = {
-                    if (trip != null) {
-                        IconButton(
-                            onClick = onFavoriteClick,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            AppIcon(
-                                icon = EcoIconSpec(
-                                    if (uiState.isFavorite) Icons.Filled.Favorite
-                                    else Icons.Filled.FavoriteBorder,
-                                    if (uiState.isFavorite) "Remove trip from favorites"
-                                    else "Add trip to favorites"
-                                ),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
+                title = { Text("Ride details", style = MaterialTheme.typography.titleMedium) },
+                actions = { if (trip != null) FavoriteButton(uiState.isFavorite, onFavoriteClick) }
             )
         },
         bottomBar = {
             if (trip != null) {
-                Button(
-                    onClick = onJoinClick,
-                    enabled = !uiState.isJoined,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.md)
-                        .height(48.dp)
-                ) {
-                    Text(if (uiState.isJoined) "Joined" else "Join Trip")
+                Surface(color = colors.surface, shadowElevation = 6.dp) {
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (uiState.isJoined) "Joined" else "Today", style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant)
+                            Text(trip.time, style = MaterialTheme.typography.titleLarge)
+                        }
+                        Button(
+                            onClick = { if (uiState.isJoined) confirmLeave = true else onJoinClick() },
+                            enabled = uiState.isJoined || trip.seats > 0,
+                            modifier = Modifier.weight(1.7f).heightIn(min = 54.dp), shape = MaterialTheme.shapes.medium,
+                            colors = if (uiState.isJoined) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors()
+                        ) {
+                            Text(when {
+                                uiState.isJoined -> "Leave trip"
+                                trip.seats == 0 -> "Full"
+                                else -> "Join trip"
+                            }, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
             }
         }
-    ) { innerPadding ->
-        if (trip == null) {
+    ) { insets ->
+        Box(Modifier.padding(insets).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(Spacing.md),
-                verticalArrangement = Arrangement.Center
+                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp).padding(bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                SectionHeader(
-                    title = "Trip not found",
-                    subtitle = "This ride may no longer be available."
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.trip_route),
-                    contentDescription = "Map illustration showing the shared ride route from " +
-                        trip.pickupPoint + " to " + trip.destination,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(Spacing.md))
-                )
-                Text(
-                    text = trip.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                SectionHeader(
-                    title = "Trip overview",
-                    subtitle = "${trip.category} · Today, ${trip.time}"
-                )
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                if (trip == null) {
+                    SectionHeader("Ride not found", "This ride is no longer available.")
+                    return@Column
+                }
+                Box {
+                    Image(
+                        painter = painterResource(R.drawable.trip_route),
+                        contentDescription = "Illustration of a campus ride",
+                        modifier = Modifier.fillMaxWidth().aspectRatio(2.25f).clip(MaterialTheme.shapes.large)
                     )
-                ) {
-                    Column {
-                        ListItem(
-                            leadingContent = { AppIcon(EcoIconSpec(Icons.Filled.LocationOn)) },
-                            headlineContent = { Text(trip.pickupPoint) },
-                            supportingContent = { Text("Pickup point") }
-                        )
-                        ListItem(
-                            leadingContent = { AppIcon(EcoIconSpec(Icons.Filled.LocationOn)) },
-                            headlineContent = { Text(trip.destination) },
-                            supportingContent = { Text("Destination") }
-                        )
-                        ListItem(
-                            leadingContent = { AppIcon(EcoIconSpec(Icons.Filled.Park)) },
-                            headlineContent = { Text("Driver: ${trip.driver}") },
-                            supportingContent = {
-                                Text("${trip.seats} seats open · ${trip.co2Saved} kg CO₂ saved")
+                    Text("Route illustration", Modifier.align(Alignment.BottomStart).padding(10.dp)
+                        .background(colors.surface, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Column {
+                    Text(trip.category.uppercase(), color = colors.primary, style = MaterialTheme.typography.labelSmall)
+                    Text(trip.title, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineSmall)
+                }
+                Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        RideStops(trip, Modifier.fillMaxWidth(), detailed = true)
+                        HorizontalDivider(color = colors.outlineVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            InitialAvatar(trip.driver, Modifier.size(42.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(trip.driver, style = MaterialTheme.typography.titleMedium)
+                                Text("Driver", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
-                        )
+                            Icon(Icons.Rounded.AirlineSeatReclineNormal, null, tint = colors.primary)
+                            Text(if (trip.seats == 1) "1 seat open" else "${trip.seats} seats open",
+                                style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
-                if (uiState.isJoined) {
-                    Text(
-                        "Your seat is saved in this demo.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Row(Modifier.fillMaxWidth().background(colors.primaryContainer, MaterialTheme.shapes.medium).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Rounded.Eco, null, tint = colors.primary)
+                    Column {
+                        Text("Est. ${trip.co2Saved} kg CO₂ saved", style = MaterialTheme.typography.titleSmall)
+                        Text(if (uiState.isJoined) "Joined on this device · +30 EcoCoins" else "Join to earn 30 EcoCoins",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }

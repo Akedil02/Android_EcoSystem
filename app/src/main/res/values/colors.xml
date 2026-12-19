@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ecosystem_primary">#246B45</color>
-    <color name="ecosystem_accent">#4F8A5B</color>
+    <color name="ecosystem_primary">#00664F</color>
+    <color name="ecosystem_accent">#00765B</color>
 </resources>

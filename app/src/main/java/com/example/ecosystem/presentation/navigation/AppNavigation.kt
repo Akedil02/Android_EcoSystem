@@ -3,9 +3,11 @@ package com.example.ecosystem.presentation.navigation
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import com.example.ecosystem.presentation.components.CampusTab
+import com.example.ecosystem.presentation.screens.CloudTripsRoute
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ecosystem.presentation.viewmodel.TripListViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -23,6 +25,7 @@ private object Destinations {
     const val Login = "login"
     const val Trips = "trips"
     const val TripDetails = "trip/{tripId}"
+    const val Cloud = "cloud"
     const val Profile = "profile"
 
     fun tripDetails(tripId: Int) = "trip/$tripId"
@@ -30,14 +33,32 @@ private object Destinations {
 
 @Composable
 fun AppNavigation(
+    darkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit,
     navController: NavHostController = rememberNavController(),
     modifier: Modifier = Modifier
 ) {
     val activity = LocalActivity.current as? ComponentActivity
         ?: error("App navigation requires a ComponentActivity")
     val authViewModel: AuthViewModel = koinViewModel(viewModelStoreOwner = activity)
-    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
-    val startDestination = if (authState.isAuthenticated) Destinations.Trips else Destinations.Login
+    val startDestination = remember {
+        if (authViewModel.uiState.value.isAuthenticated) Destinations.Trips else Destinations.Login
+    }
+
+    val selectTab: (CampusTab) -> Unit = { tab ->
+        val route = when (tab) {
+            CampusTab.Rides -> Destinations.Trips
+            CampusTab.Cloud -> Destinations.Cloud
+            CampusTab.Profile -> Destinations.Profile
+        }
+        navController.navigate(route) {
+            popUpTo(Destinations.Trips) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+    val openTrip: (Int) -> Unit = { id ->
+        navController.navigate(Destinations.tripDetails(id)) { launchSingleTop = true }
+    }
 
     NavHost(
         navController = navController,
@@ -55,15 +76,14 @@ fun AppNavigation(
             )
         }
         composable(Destinations.Trips) {
-            TripListRoute(
-                onTripClick = { tripId ->
-                    navController.navigate(Destinations.tripDetails(tripId))
-                },
-                onProfileClick = {
-                    navController.navigate(Destinations.Profile) {
-                        launchSingleTop = true
-                    }
-                }
+            TripListRoute(onTripClick = openTrip, onTab = selectTab)
+        }
+        composable(Destinations.Cloud) { entry ->
+            val owner = remember(entry) { navController.getBackStackEntry(Destinations.Trips) }
+            CloudTripsRoute(
+                viewModel = koinViewModel(viewModelStoreOwner = owner),
+                onTab = selectTab,
+                onTripClick = openTrip
             )
         }
         composable(
@@ -71,30 +91,25 @@ fun AppNavigation(
             arguments = listOf(navArgument("tripId") { type = NavType.IntType })
         ) { backStackEntry ->
             val tripId = backStackEntry.arguments?.getInt("tripId") ?: -1
+            val owner = remember(backStackEntry) { navController.getBackStackEntry(Destinations.Trips) }
             TripDetailsRoute(
+                viewModel = koinViewModel<TripListViewModel>(viewModelStoreOwner = owner),
                 tripId = tripId,
                 onBackClick = { navController.popBackStack() }
             )
         }
-        composable(Destinations.Profile) {
+        composable(Destinations.Profile) { entry ->
+            val owner = remember(entry) { navController.getBackStackEntry(Destinations.Trips) }
             ProfileRoute(
-                onBackClick = {
-                    if (!navController.popBackStack()) {
-                        navController.navigate(Destinations.Trips) {
-                            launchSingleTop = true
-                        }
-                    }
-                },
-                onTripsClick = {
-                    navController.navigate(Destinations.Trips) {
-                        popUpTo(Destinations.Trips) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                },
+                viewModel = koinViewModel<TripListViewModel>(viewModelStoreOwner = owner),
+                darkMode = darkMode,
+                onDarkModeChange = onDarkModeChange,
+                onTab = selectTab,
+                onTripClick = openTrip,
                 onSignOutClick = {
                     authViewModel.signOut()
                     navController.navigate(Destinations.Login) {
-                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                        popUpTo(Destinations.Trips) { inclusive = true }
                         launchSingleTop = true
                     }
                 }

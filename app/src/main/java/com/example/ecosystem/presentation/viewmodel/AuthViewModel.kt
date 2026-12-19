@@ -29,6 +29,10 @@ class AuthViewModel(
     )
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(errorMessage = null)
+    }
+
     fun signIn(email: String, password: String) {
         authenticate(email, password, isSignUp = false)
     }
@@ -43,6 +47,7 @@ class AuthViewModel(
     }
 
     private fun authenticate(email: String, password: String, isSignUp: Boolean) {
+        if (_uiState.value.isLoading || _uiState.value.isAuthenticated) return
         val normalizedEmail = email.trim()
         if (normalizedEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS
                 .matcher(normalizedEmail).matches()
@@ -62,8 +67,8 @@ class AuthViewModel(
             return
         }
 
+        _uiState.value = AuthUiState(isLoading = true)
         viewModelScope.launch {
-            _uiState.value = AuthUiState(isLoading = true)
             try {
                 if (isSignUp) authRepository.signUp(normalizedEmail, password)
                 else authRepository.signIn(normalizedEmail, password)

@@ -1,26 +1,12 @@
 package com.example.ecosystem.presentation.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.EventSeat
-import androidx.compose.material.icons.filled.Park
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,110 +15,65 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ecosystem.domain.model.Trip
 import com.example.ecosystem.presentation.theme.EcoSystemTheme
-import com.example.ecosystem.presentation.theme.Spacing
+
+@Composable
+fun RideStops(trip: Trip, modifier: Modifier = Modifier, detailed: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxHeight().padding(top = if (detailed) 24.dp else 4.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            AppIcon(Icon(Icons.Rounded.RadioButtonChecked, "Pickup"), Modifier.size(16.dp), colors.primary)
+            Box(Modifier.width(2.dp).weight(1f).background(colors.primary.copy(alpha = 0.35f)))
+            AppIcon(Icon(Icons.Rounded.LocationOn, "Destination"), Modifier.size(18.dp), colors.primary)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for ((stop, place) in listOf("PICKUP" to trip.pickupPoint, "DESTINATION" to trip.destination)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (detailed) Text(stop, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Text(place, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun TripCard(
     trip: Trip,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    favorite: Boolean = false,
+    joined: Boolean = false,
+    onFavorite: () -> Unit = {}
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = colors.surface, border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.12f))
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(
-                    icon = Icon(Icons.Filled.DirectionsCar),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(Spacing.sm))
-                Text(
-                    text = trip.title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(
-                    icon = Icon(Icons.Filled.AccessTime),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(Spacing.xs))
-                Text(
-                    text = "Today · " + trip.time,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(Spacing.md))
-                AppIcon(
-                    icon = Icon(Icons.Filled.Person),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(Spacing.xs))
-                Text(
-                    text = trip.driver,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(
-                        icon = Icon(Icons.Filled.EventSeat),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text(
-                        text = trip.seats.toString() + " seats open",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Text(trip.time, style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                Text("  ·  ${trip.category}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (joined) {
+                    Text("Joined", Modifier.background(colors.primaryContainer, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(
-                        icon = Icon(Icons.Filled.Park),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text(
-                        text = trip.co2Saved.toString() + " kg CO₂ saved",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                FavoriteButton(favorite, onFavorite)
             }
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "VIEW TRIP",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                AppIcon(
-                    icon = Icon(Icons.Filled.ChevronRight),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+            RideStops(trip)
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colors.outlineVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                InitialAvatar(trip.driver, Modifier.size(28.dp))
+                Text(trip.driver, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AppIcon(Icon(Icons.Rounded.AirlineSeatReclineNormal), Modifier.size(17.dp), colors.onSurfaceVariant)
+                Text(if (trip.seats == 1) "1 seat" else "${trip.seats} seats", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(2.dp))
+                AppIcon(Icon(Icons.Rounded.Eco), Modifier.size(17.dp), colors.primary)
+                Text("${trip.co2Saved} kg CO₂", style = MaterialTheme.typography.labelMedium, color = colors.primary)
             }
         }
     }

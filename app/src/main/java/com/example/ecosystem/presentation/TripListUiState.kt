@@ -17,6 +17,8 @@ data class TripListUiState(
     val selectedCategory: String = "All",
     val favoriteTripIds: Set<Int> = emptySet(),
     val joinedTripIds: Set<Int> = emptySet(),
+    val isAlmatyWeather: Boolean = true,
+    val weatherNote: String? = null,
     val weatherText: String? = null,
     val weatherLoading: Boolean = false,
     val weatherError: String? = null
